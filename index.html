@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>CYBERPUNK REACTION ELITE</title>
+
+<style>
+body{
+    margin:0;
+    font-family:Arial, sans-serif;
+    text-align:center;
+    color:#00f5ff;
+    overflow:hidden;
+    background:#000814;
+}
+
+canvas{
+    position:fixed;
+    top:0;
+    left:0;
+    z-index:-1;
+}
+
+h1{
+    margin-top:25px;
+    text-shadow:0 0 20px #00f5ff;
+}
+
+#box{
+    width:100%;
+    height:50vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    font-size:30px;
+    cursor:pointer;
+    background:#001d3d;
+    transition:0.2s;
+    box-shadow:0 0 40px #00f5ff inset;
+}
+
+#box.green{
+    background:#00ff88;
+    box-shadow:0 0 60px #00ff88;
+}
+
+#box.red{
+    background:#9d0208;
+    box-shadow:0 0 60px #ff0033;
+}
+
+#stats{
+    margin-top:15px;
+    font-size:18px;
+}
+
+.combo{
+    color:#ff00ff;
+    font-size:22px;
+    text-shadow:0 0 15px #ff00ff;
+}
+
+.rank{
+    font-size:26px;
+    margin-top:10px;
+    text-shadow:0 0 20px gold;
+}
+</style>
+</head>
+
+<body>
+
+<canvas id="particles"></canvas>
+
+<h1>⚡ CYBERPUNK ELITE REACTION ⚡</h1>
+
+<div id="box">CLICK TO START</div>
+
+<div id="stats">
+<p>🏆 Best: <span id="best">0</span> ms</p>
+<p>📊 Average: <span id="average">0</span> ms</p>
+<p class="combo">🎮 Combo: <span id="combo">0</span>x</p>
+<p class="rank">🏅 Rank: <span id="rank">Noob</span></p>
+</div>
+
+<audio id="startSound" src="https://www.soundjay.com/buttons/sounds/button-16.mp3"></audio>
+<audio id="clickSound" src="https://www.soundjay.com/buttons/sounds/button-09.mp3"></audio>
+<audio id="failSound" src="https://www.soundjay.com/buttons/sounds/button-10.mp3"></audio>
+
+<script>
+// PARTICLES
+const canvas=document.getElementById("particles");
+const ctx=canvas.getContext("2d");
+canvas.width=window.innerWidth;
+canvas.height=window.innerHeight;
+
+let particles=[];
+for(let i=0;i<100;i++){
+particles.push({
+x:Math.random()*canvas.width,
+y:Math.random()*canvas.height,
+size:Math.random()*2,
+speedY:Math.random()*1+0.5
+});
+}
+
+function animate(){
+ctx.clearRect(0,0,canvas.width,canvas.height);
+ctx.fillStyle="#00f5ff";
+particles.forEach(p=>{
+ctx.beginPath();
+ctx.arc(p.x,p.y,p.size,0,Math.PI*2);
+ctx.fill();
+p.y+=p.speedY;
+if(p.y>canvas.height){
+p.y=0;
+p.x=Math.random()*canvas.width;
+}
+});
+requestAnimationFrame(animate);
+}
+animate();
+
+// GAME
+let startTime;
+let waiting=false;
+let ready=false;
+let times=[];
+let combo=0;
+
+const box=document.getElementById("box");
+const bestDisplay=document.getElementById("best");
+const avgDisplay=document.getElementById("average");
+const comboDisplay=document.getElementById("combo");
+const rankDisplay=document.getElementById("rank");
+
+const startSound=document.getElementById("startSound");
+const clickSound=document.getElementById("clickSound");
+const failSound=document.getElementById("failSound");
+
+let bestScore=localStorage.getItem("bestReaction");
+if(bestScore){ bestDisplay.innerHTML=bestScore; }
+else{ bestScore=0; }
+
+function getRank(time){
+if(time>=400) return "🐌 Noob";
+if(time>=300) return "😎 Pro";
+if(time>=200) return "⚡ God";
+return "👑 Cyber Demon";
+}
+
+box.addEventListener("click",function(){
+
+if(!waiting && !ready){
+startSound.play();
+box.classList.add("red");
+box.innerHTML="WAIT...";
+waiting=true;
+
+let randomTime=Math.floor(Math.random()*4000)+2000;
+
+setTimeout(function(){
+box.classList.remove("red");
+box.classList.add("green");
+box.innerHTML="CLICK!";
+startTime=Date.now();
+ready=true;
+waiting=false;
+},randomTime);
+}
+
+else if(waiting){
+failSound.play();
+combo=0;
+comboDisplay.innerHTML=combo;
+rankDisplay.innerHTML="Noob";
+box.classList.remove("red");
+box.innerHTML="TOO EARLY!";
+waiting=false;
+}
+
+else if(ready){
+clickSound.play();
+let reactionTime=Date.now()-startTime;
+times.push(reactionTime);
+
+if(reactionTime<250){ combo++; }
+else{ combo=0; }
+
+comboDisplay.innerHTML=combo;
+
+if(bestScore==0 || reactionTime<bestScore){
+bestScore=reactionTime;
+localStorage.setItem("bestReaction",bestScore);
+}
+
+let total=0;
+for(let i=0;i<times.length;i++){ total+=times[i]; }
+let average=Math.round(total/times.length);
+
+bestDisplay.innerHTML=bestScore;
+avgDisplay.innerHTML=average;
+rankDisplay.innerHTML=getRank(reactionTime);
+
+box.classList.remove("green");
+box.innerHTML="YOUR TIME: "+reactionTime+" ms<br>CLICK TO PLAY AGAIN";
+ready=false;
+}
+
+});
+</script>
+
+</body>
+</html>
